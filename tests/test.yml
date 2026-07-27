@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: BSD-3-Clause
+---
+- name: Test for net_snmp
+  hosts: localhost
+  remote_user: root
+  roles:
+    - net_snmp
