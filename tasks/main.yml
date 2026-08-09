@@ -1,3 +1,101 @@
 # SPDX-License-Identifier: BSD-3-Clause
 ---
 # tasks file for net_snmp
+- name: Include vars file for {{ ansible_facts['distribution'] }}
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['distribution'] }}-vars.yml"
+
+- name: Install netsnmp
+  ansible.builtin.package:
+    name: "{{ snmp_pkgs }}"
+    state: present
+  when:
+    - ansible_facts['pkg_mgr'] != 'unknown'
+    - inventory_hostname not in snmp_skip_install
+
+- name: Get snmp_disks_ variables
+  ansible.builtin.set_fact:
+    matching_var_names: "{{ query('ansible.builtin.varnames', '^snmp_disks_.?') | sort(reverse=true) | list }}"
+
+- name: Show list of variables
+  ansible.builtin.debug:
+    var: matching_var_names
+
+#- name: Convert the lists to dictionaries
+#  ansible.builtin.set_fact:
+#    "{{ var_name }}": >-
+#      {% set temp_dict = {} %}
+#      {% for item in lookup('ansible.builtin.vars', var_name) %}
+#          {% set key = item.path %}
+#          {% set _ = temp_dict.update({ key: item | ansible.utils.remove_keys(target=['path']) }) %}
+#      {% endfor %}
+#      {{ temp_dict }}
+#  loop: "{{ matching_var_names }}"
+#  loop_control:
+#    loop_var: var_name
+#  when: matching_var_names | length > 0
+
+#- name: Display the variable info
+#  ansible.builtin.debug:
+#    msg: "{{ query('ansible.builtin.vars', var_name) | to_nice_yaml(indent=4, line_break='\n', width=9999) | split('\n') }}"
+#  loop: "{{ matching_var_names }}"
+#  loop_control:
+#    loop_var: var_name
+#  when: matching_var_names | length > 0
+
+#- name: Dump the new variables
+#  ansible.builtin.debug:
+#    var: lookup('ansible.builtin.vars', item)
+#  loop: "{{ matching_var_names }}"
+#  when: matching_var_names | length > 0
+
+- name: Combine the snmp_disks_ variables, using mergeby to merge items with identical path.
+  ansible.builtin.set_fact:
+    snmp_disks: "{{ snmp_disks | default([]) | community.general.lists_mergeby(query('ansible.builtin.vars', item), 'path') }}"
+  loop: "{{ matching_var_names }}"
+  when: matching_var_names | length > 0
+
+- name: Show the value of snmp_disks
+  ansible.builtin.debug:
+    var: snmp_disks
+
+- name: Get snmp_procs_ variables
+  ansible.builtin.set_fact:
+    matching_var_names: "{{ query('ansible.builtin.varnames', '^snmp_procs_.?') | sort | list }}"
+
+- name: Show list of variables
+  ansible.builtin.debug:
+    var: matching_var_names
+
+- name: Display the variable info
+  ansible.builtin.debug:
+    msg: "{{ query('ansible.builtin.vars', var_name) | to_nice_yaml(indent=4, line_break='\n', width=9999) | split('\n') }}"
+    verbosity: 2
+  loop: "{{ matching_var_names }}"
+  loop_control:
+    loop_var: var_name
+  when: matching_var_names | length > 0
+
+- name: Combine the snmp_proc_ variables, using mergeby to merge items with identical name.
+  ansible.builtin.set_fact:
+    snmp_procs: "{{ snmp_procs | default([]) | community.general.lists_mergeby(query('ansible.builtin.vars', item), 'name') }}"
+  loop: "{{ matching_var_names }}"
+  when: matching_var_names | length > 0
+
+- name: Show the value of snmp_procs
+  ansible.builtin.debug:
+    var: snmp_procs
+
+- name: Evaluate template
+  ansible.builtin.template:
+    src: snmpd.conf.j2
+    dest: /etc/snmp/snmpd.conf
+  notify: restart snmpd
+  when: inventory_hostname not in snmp_skip_install
+
+- name: Enable the snmpd service
+  ansible.builtin.systemd_service:
+    name: "{{ snmpd_service }}"
+    enabled: true
+  when: inventory_hostname not in snmp_skip_install
+  notify: restart snmpd

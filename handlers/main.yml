@@ -1,3 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 ---
 # handlers file for net_snmp
+- name: restart snmpd
+  ansible.builtin.service:
+    name: "{{ snmpd_service }}"
+    state: restarted
+    enabled: true

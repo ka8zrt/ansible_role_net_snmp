@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-3-Clause
+---
+# vars file for net_snmp for CentOS
+
+# The name of the package containing the snmpd daemon.
+snmp_pkgs:
+  - net-snmpd
+#  - net-snmp-libs
+#  - net-snmp-perl
+#  - net-snmp-agent-libs
+#  - net-snmp-utils
+
+# The name of the service for the snmp daemon.
+snmpd_service: snmpd
