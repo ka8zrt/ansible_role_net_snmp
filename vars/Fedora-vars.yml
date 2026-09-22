@@ -4,7 +4,9 @@
 
 # The name of the package containing the snmpd daemon.
 snmp_pkgs:
-  - net-snmpd
+  - net-snmp
+  - net-snmp-agent-libs
+
 #  - net-snmp-libs
 #  - net-snmp-perl
 #  - net-snmp-agent-libs
